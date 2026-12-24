@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en" world-asset>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Minimal Modern Villa — AltspaceVR</title>
+</head>
+<body>
+<script>
+  // Edit these values to adjust placement and the size of the world.
+  const VILLA_FILE = "https://raw.githubusercontent.com/gizmomom/altspace-glb/main/Minimal_Modern_Villa.glb";
+  const VILLA_POSITION = [0, 0, 18]; // x, y, z (metres)
+  const VILLA_SCALE = 1;
+  const GROUND_SIZE = 80; // square, in metres
+  const GROUND_THICKNESS = 0.2;
+  const GROUND_COLOR = [0.33, 0.42, 0.29, 1]; // RGBA
+
+  // Altspace's space browser injects the Creator SDK (window.BS).
+  // Wait for both the SDK and the native Unity scene before creating objects.
+  window.addEventListener("bs-loaded", () => {
+    const scene = BS.Scene.GetInstance();
+    let started = false;
+
+    scene.On("unity-loaded", async () => {
+      if (started) return;
+      started = true;
+
+      try {
+        // A thin box provides a visible ground plane AND a solid collider.
+        // Its upper surface sits exactly at Y = 0.
+        const ground = new BS.GameObject({
+          name: "Ground",
+          localPosition: new BS.Vector3(0, -GROUND_THICKNESS / 2, 0)
+        });
+        await ground.AddComponent(new BS.Box({
+          width: GROUND_SIZE,
+          height: GROUND_THICKNESS,
+          depth: GROUND_SIZE
+        }));
+        await ground.AddComponent(new BS.Material({
+          color: new BS.Vector4(...GROUND_COLOR)
+        }));
+        await ground.AddComponent(new BS.BoxCollider({
+          size: new BS.Vector3(GROUND_SIZE, GROUND_THICKNESS, GROUND_SIZE),
+          isTrigger: false
+        }));
+
+        // Load the GLB directly from the public GitHub repository.
+        // Absolute URL is passed to the Unity-side GLTF loader.
+        const modelUrl = new URL(VILLA_FILE, document.baseURI).href;
+        const villa = new BS.GameObject({
+          name: "Minimal Modern Villa",
+          localPosition: new BS.Vector3(...VILLA_POSITION),
+          localScale: new BS.Vector3(VILLA_SCALE, VILLA_SCALE, VILLA_SCALE)
+        });
+        await villa.AddComponent(new BS.GLTF({
+          url: modelUrl,
+          addColliders: true,
+          nonConvexColliders: true,
+          climbable: false,
+          legacyRotate: false,
+          childrenLayer: 0
+        }));
+
+        console.log("Villa scene created; model URL:", modelUrl);
+      } catch (error) {
+        console.error("Could not create the villa scene:", error);
+      }
+    });
+  });
+</script>
+</body>
+</html>

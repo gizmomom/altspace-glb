@@ -1,40 +1,28 @@
-MINIMAL MODERN VILLA — ALTSPACEVR CREATOR SDK
+MINIMAL MODERN VILLA — ALTSPACEVR WORLD PAGE
 
-Included:
-  index.html                 Altspace world page
-  Minimal_Modern_Villa.glb   Villa model (original embedded textures)
+For a new world on altvr.app, use index.html as the world page.
+If the form accepts an HTML upload, upload index.html by itself.
+It creates the ground, places the local player at a spawn point and
+loads the villa with colliders from the public GitHub GLB URL:
 
-HOW TO USE
-Unzip this package. Keep both files in the same directory.
-Option A: In a configured Creator SDK Unity project, put both files
-in Assets/WebRoot/ (back up any existing index.html before replacing it).
-Use the Creator SDK setup and Play mode to test, then publish the world.
-Option B: If you use an externally hosted Altspace world page, serve both
-files at the same HTTPS directory and use that index.html URL as the page.
-The GLB URL must return the actual binary GLB, not a login page.
+https://raw.githubusercontent.com/gizmomom/altspace-glb/main/Minimal_Modern_Villa.glb
 
-The HTML requires the Altspace Creator SDK runtime; opening it in an
-ordinary browser will not display a 3D scene. No external SDK script is
-needed: the space browser injects BS.
+If the form requires a URL instead of an HTML file, use the GitHub
+Pages URL after Pages has been enabled for main / (root):
 
-Defaults:
-- 80 x 80 m ground with a static BoxCollider, top at Y=0.
-- Villa centered at (0,0,18), original scale; origin remains clear.
-- Non-convex static model mesh colliders follow the architecture.
-- Uses existing world lighting and spawn settings.
-- Glass and architectural meshes may block passage. Doors aren't animated.
-- No edge barriers. Stay within the ground area.
+https://gizmomom.github.io/altspace-glb/index.html
 
-Edit the constants near the top of index.html to change scale, location,
-ground dimensions, color, or the GLB URL. Use a public HTTPS GLB URL
-if the model is hosted separately.
+Do not use a GitHub blob/preview URL as the world page. The GLB is
+self-contained and does not need separate textures or a ZIP upload.
 
-The page is syntax-checked and tested against a mock SDK; it has not
-been run in the actual Altspace client. Test colliders and spawn before
-publishing. If replacing an existing world page, preserve other scripts
-or settings you still need.
+The page requires Altspace's injected window.BS runtime. An ordinary
+browser won't render the villa. No Unity installation or external SDK
+script is required for using the page by itself with a compatible
+Altspace world-page loader.
+
+Defaults: 80 x 80 m solid ground at Y=0; villa at (0,0,18), original
+scale; local arrival at (0,0,0); non-convex static model colliders.
+Uses world lighting. Glass can block passage; doors aren't animated.
+No edge barriers. Not tested in the live Altspace client.
 
 Docs: https://altvr.app/docs/
-
-GITHUB HOSTING
-The HTML loads the GLB directly from the public main branch of gizmomom/altspace-glb. Enable GitHub Pages from main / (root) to host the scene page.

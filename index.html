@@ -11,6 +11,7 @@
   const VILLA_FILE = "https://raw.githubusercontent.com/gizmomom/altspace-glb/main/Minimal_Modern_Villa.glb";
   const VILLA_POSITION = [0, 0, 18]; // x, y, z (metres)
   const VILLA_SCALE = 1;
+  const SPAWN_POSITION = [0, 0, 0]; // clear space in front of the villa
   const GROUND_SIZE = 80; // square, in metres
   const GROUND_THICKNESS = 0.2;
   const GROUND_COLOR = [0.33, 0.42, 0.29, 1]; // RGBA
@@ -45,9 +46,19 @@
           isTrigger: false
         }));
 
+        // A new world may not have an authored Unity spawn. Create one and
+        // explicitly place the local player on the completed ground.
+        const spawnObject = new BS.GameObject({
+          name: "Villa Entrance Spawn",
+          localPosition: new BS.Vector3(...SPAWN_POSITION),
+          localEulerAngles: new BS.Vector3(0, 0, 0)
+        });
+        const spawn = await spawnObject.AddComponent(new BS.Spawn({ radius: 0 }));
+        spawn.Spawn();
+
         // Load the GLB directly from the public GitHub repository.
         // Absolute URL is passed to the Unity-side GLTF loader.
-        const modelUrl = new URL(VILLA_FILE, document.baseURI).href;
+        const modelUrl = VILLA_FILE;
         const villa = new BS.GameObject({
           name: "Minimal Modern Villa",
           localPosition: new BS.Vector3(...VILLA_POSITION),
@@ -62,7 +73,7 @@
           childrenLayer: 0
         }));
 
-        console.log("Villa scene created; model URL:", modelUrl);
+        console.log("Villa GLTF component added; model URL:", modelUrl);
       } catch (error) {
         console.error("Could not create the villa scene:", error);
       }

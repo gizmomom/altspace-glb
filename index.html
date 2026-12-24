@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" world-asset>
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,78 +7,84 @@
 </head>
 <body>
 <script>
-  // Edit these values to adjust placement and the size of the world.
+  // HTML-only world: do NOT add the world-asset attribute.
+  // There is no Unity asset.world bundle to download.
   const VILLA_FILE = "https://raw.githubusercontent.com/gizmomom/altspace-glb/main/Minimal_Modern_Villa.glb";
-  const VILLA_POSITION = [0, 0, 18]; // x, y, z (metres)
-  const VILLA_SCALE = 1;
-  const SPAWN_POSITION = [0, 0, 0]; // clear space in front of the villa
-  const GROUND_SIZE = 80; // square, in metres
+  const GROUND_SIZE = 80;
   const GROUND_THICKNESS = 0.2;
-  const GROUND_COLOR = [0.33, 0.42, 0.29, 1]; // RGBA
+  let started = false;
 
-  // Altspace's space browser injects the Creator SDK (window.BS).
-  // Wait for both the SDK and the native Unity scene before creating objects.
-  window.addEventListener("bs-loaded", () => {
-    const scene = BS.Scene.GetInstance();
-    let started = false;
+  function startWorld() {
+    if (started) return;
+    started = true;
+    const sdk = window.BS;
+    const scene = sdk.Scene.GetInstance();
 
+    // Register geometry as soon as the SDK is available. Do not wait for
+    // unity-loaded: this script is responsible for creating the world.
+    const ground = new sdk.GameObject({
+      name: "Ground",
+      localPosition: new sdk.Vector3(0, -GROUND_THICKNESS / 2, 0)
+    });
+    const villa = new sdk.GameObject({
+      name: "Minimal Modern Villa",
+      localPosition: new sdk.Vector3(0, 0, 18),
+      localScale: new sdk.Vector3(1, 1, 1)
+    });
+    const spawnObject = new sdk.GameObject({
+      name: "Villa Entrance Spawn",
+      localPosition: new sdk.Vector3(0, 0.05, 0),
+      localEulerAngles: new sdk.Vector3(0, 0, 0)
+    });
+
+    const floorReady = (async () => {
+      await ground.AddComponent(new sdk.BoxCollider({
+        size: new sdk.Vector3(GROUND_SIZE, GROUND_THICKNESS, GROUND_SIZE),
+        isTrigger: false
+      }));
+      await ground.AddComponent(new sdk.Box({
+        width: GROUND_SIZE,
+        height: GROUND_THICKNESS,
+        depth: GROUND_SIZE
+      }));
+      await ground.AddComponent(new sdk.Material({
+        color: new sdk.Vector4(0.33, 0.42, 0.29, 1)
+      }));
+      console.log("[Villa] Ground ready");
+    })();
+    floorReady.catch(error => console.error("[Villa] Ground error", error));
+
+    // Begin the GLB download independently of the floor and player spawn.
+    (async () => {
+      const gltf = new sdk.GLTF({
+        url: VILLA_FILE,
+        addColliders: true,
+        nonConvexColliders: true,
+        climbable: false,
+        legacyRotate: false,
+        childrenLayer: 0
+      });
+      gltf.On("loaded", () => console.log("[Villa] GLTF loading finished; inspect model and warnings"));
+      await villa.AddComponent(gltf);
+    })().catch(error => console.error("[Villa] GLTF error", error));
+
+    // Register a spawn during loading; teleport only when the player is ready.
+    const spawnReady = spawnObject.AddComponent(new sdk.Spawn({ radius: 0 }));
+    spawnReady.catch(error => console.error("[Villa] Spawn component error", error));
     scene.On("unity-loaded", async () => {
-      if (started) return;
-      started = true;
-
       try {
-        // A thin box provides a visible ground plane AND a solid collider.
-        // Its upper surface sits exactly at Y = 0.
-        const ground = new BS.GameObject({
-          name: "Ground",
-          localPosition: new BS.Vector3(0, -GROUND_THICKNESS / 2, 0)
-        });
-        await ground.AddComponent(new BS.Box({
-          width: GROUND_SIZE,
-          height: GROUND_THICKNESS,
-          depth: GROUND_SIZE
-        }));
-        await ground.AddComponent(new BS.Material({
-          color: new BS.Vector4(...GROUND_COLOR)
-        }));
-        await ground.AddComponent(new BS.BoxCollider({
-          size: new BS.Vector3(GROUND_SIZE, GROUND_THICKNESS, GROUND_SIZE),
-          isTrigger: false
-        }));
-
-        // A new world may not have an authored Unity spawn. Create one and
-        // explicitly place the local player on the completed ground.
-        const spawnObject = new BS.GameObject({
-          name: "Villa Entrance Spawn",
-          localPosition: new BS.Vector3(...SPAWN_POSITION),
-          localEulerAngles: new BS.Vector3(0, 0, 0)
-        });
-        const spawn = await spawnObject.AddComponent(new BS.Spawn({ radius: 0 }));
-        spawn.Spawn();
-
-        // Load the GLB directly from the public GitHub repository.
-        // Absolute URL is passed to the Unity-side GLTF loader.
-        const modelUrl = VILLA_FILE;
-        const villa = new BS.GameObject({
-          name: "Minimal Modern Villa",
-          localPosition: new BS.Vector3(...VILLA_POSITION),
-          localScale: new BS.Vector3(VILLA_SCALE, VILLA_SCALE, VILLA_SCALE)
-        });
-        await villa.AddComponent(new BS.GLTF({
-          url: modelUrl,
-          addColliders: true,
-          nonConvexColliders: true,
-          climbable: false,
-          legacyRotate: false,
-          childrenLayer: 0
-        }));
-
-        console.log("Villa GLTF component added; model URL:", modelUrl);
+        await floorReady;
+        const spawn = await spawnReady;
+        await spawn.Spawn();
+        console.log("[Villa] Player placed on ground");
       } catch (error) {
-        console.error("Could not create the villa scene:", error);
+        console.error("[Villa] Spawn error", error);
       }
     });
-  });
+    console.log("[Villa] World objects registered");
+  }
+
+  window.addEventListener("bs-loaded", startWorld);
 </script>
 </body>
 </html>
